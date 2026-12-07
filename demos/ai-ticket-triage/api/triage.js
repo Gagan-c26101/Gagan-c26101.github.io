@@ -63,7 +63,8 @@ export default async function handler(req, res) {
       ].join("\n\n"),
       config: {
         responseMimeType: "application/json",
-        responseJsonSchema: schema
+        responseJsonSchema: schema,
+        maxOutputTokens: 700
       }
     });
 
