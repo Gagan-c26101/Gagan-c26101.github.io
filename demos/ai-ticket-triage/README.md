@@ -22,7 +22,7 @@ This project uses the Google Gemini API free tier for eligible models. Free-tier
 4. Ensure the variable is enabled for Production (and Preview if needed).
 5. Redeploy the project so the new environment variable is loaded.
 
-The default model is `gemini-3.8-flash`. You can override it with `GEMINI_MODEL` if required. Check the current free-tier model availability and quota in Google AI Studio.
+The default model is `gemini-3.8-flash`, which Google's current pricing page lists with free-tier input and output. You can override it with `GEMINI_MODEL` if required. Check current model availability and quota in Google AI Studio. The UI waits up to 15 seconds for Gemini; if it times out or fails, it displays a clearly labelled local rule-based fallback. The fallback is not AI; it keeps the demo responsive.
 
 ## Run live AI locally
 
