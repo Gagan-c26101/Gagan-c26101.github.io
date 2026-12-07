@@ -46,11 +46,64 @@
     .callout{display:flex;justify-content:space-between;align-items:center;gap:25px;background:linear-gradient(110deg,#17302f,#14203a);border:1px solid #3b685f;border-radius:15px;padding:30px}
     .callout h2{font-size:30px}.callout p{color:#b6c8d2;margin:8px 0 0}
     footer{padding:30px 0 45px;color:#8294ad;font-size:12px;display:flex;justify-content:space-between;gap:20px}
-    @media(max-width:800px){.hero{grid-template-columns:1fr;padding:72px 0}.terminal{max-width:520px}.aboutgrid,.skills{grid-template-columns:1fr}.section-head{display:block}.sub{margin-top:12px}.navlinks{gap:12px}.navlinks a:nth-child(2){display:none}}
-    @media(max-width:600px){.wrap{width:min(100% - 28px,var(--max))}.nav{height:65px}.navlinks{font-size:12px;gap:10px}.hero{padding:58px 0}.lead{font-size:16px}.projectgrid{grid-template-columns:1fr}.timeline{grid-template-columns:1fr;gap:7px}.callout{display:block}.callout .btn{margin-top:20px}footer{display:block}footer span{display:block;margin-top:8px}}
+    /* Accessibility, interaction and responsive refinements */
+    :focus-visible{outline:3px solid var(--accent2);outline-offset:4px;border-radius:5px}
+    .skip-link{position:absolute;left:12px;top:-60px;z-index:1000;padding:10px 14px;background:var(--accent);color:#08131b;border-radius:8px;font-weight:800}
+    .skip-link:focus{top:12px}
+    .nav{position:relative;gap:20px}
+    .navlinks{align-items:center;flex-wrap:nowrap;white-space:nowrap}
+    .navlinks a{padding:8px 0;transition:color .2s ease}
+    .btn,.card,.terminal{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+    .card:hover{border-color:#49617f;box-shadow:0 16px 44px #0003;transform:translateY(-3px)}
+    .project{position:relative;overflow:hidden}
+    .project:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:.65}
+    .project h3{line-height:1.25}
+    .project p{line-height:1.75}
+    .terminal{transform:rotate(0);box-shadow:0 28px 90px #0006}
+    .terminal:hover{transform:translateY(-4px);border-color:#54708f}
+    .actions .btn{min-height:46px}
+    .pills span,.stack span{transition:border-color .2s ease,color .2s ease}
+    .pills span:hover,.stack span:hover{border-color:#54708f;color:var(--accent)}
+    section{scroll-margin-top:24px}
+    @media(max-width:800px){
+      .hero{grid-template-columns:1fr;padding:72px 0;gap:38px}
+      .terminal{max-width:100%;width:100%}
+      .aboutgrid{grid-template-columns:1fr}
+      .skills{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .section-head{display:block}
+      .sub{margin-top:12px}
+      .navlinks{gap:16px}
+    }
+    @media(max-width:600px){
+      .wrap{width:min(100% - 28px,var(--max))}
+      .nav{height:auto;min-height:65px;align-items:flex-start;flex-direction:column;justify-content:center;padding:12px 0;gap:7px}
+      .navlinks{width:100%;gap:18px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 7px;font-size:12px;scrollbar-width:thin}
+      .navlinks a{flex:0 0 auto}
+      .hero{padding:54px 0 48px;gap:30px}
+      h1{font-size:clamp(42px,13vw,60px);margin:17px 0}
+      .lead{font-size:16px;line-height:1.7}
+      .actions{gap:9px;margin-top:23px}
+      .btn{padding:11px 13px;font-size:13px}
+      .terminal{transform:none}
+      .termcontent{padding:18px 15px;font-size:12px}
+      section{padding:54px 0}
+      .projectgrid,.skills{grid-template-columns:1fr}
+      .project{min-height:0}
+      .timeline{grid-template-columns:1fr;gap:7px}
+      .callout{display:block;padding:23px}
+      .callout h2{font-size:26px}
+      .callout .btn{margin-top:20px}
+      footer{display:block;line-height:1.9}
+      footer span{display:block;margin-top:8px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      html{scroll-behavior:auto}
+      *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    }
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="wrap nav">
     <a class="brand" href="#top">Gagan<span>.</span></a>
     <nav class="navlinks" aria-label="Main navigation">
@@ -58,7 +111,7 @@
     </nav>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <div class="wrap hero">
       <div>
         <div class="eyebrow"><span class="dot"></span> Software Engineer · Product-minded builder</div>
