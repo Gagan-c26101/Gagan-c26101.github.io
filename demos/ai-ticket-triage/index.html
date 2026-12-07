@@ -43,6 +43,25 @@
 const $=id=>document.getElementById(id);
 const API_BASE = "https://ai-ticket-triage-liart.vercel.app";
 let liveAvailable=false;
+function ruleBasedTriage(message, customer) {
+ const text=message.toLowerCase();
+ const has=(words)=>words.some(w=>text.includes(w));
+ let category='Other',queue='General support',priority='Normal';
+ if(has(['payment','upi','debited','charged','transaction','paid'])){category='Payment issue';queue='Payments support';}
+ else if(has(['refund','cancel','cancellation','reversal'])){category='Refund or cancellation';queue='Billing and refunds';}
+ else if(has(['login','log in','password','otp','locked','sign in','account'])){category='Account access';queue='Account support';}
+ else if(has(['booking','order','ticket','delivery','reservation'])){category='Order or booking';queue='Operations';}
+ else if(has(['error','crash','bug','not working','failed','unable to','technical'])){category='Technical issue';queue='Technical support';}
+ if(has(['fraud','hacked','unauthorized','stolen','account compromised','security breach'])) priority='Urgent';
+ else if(has(['urgent','immediately','time-sensitive','cannot access','money debited','service is down'])) priority='High';
+ else if(has(['when will','just checking','feature request','suggestion'])) priority='Low';
+ const sentiment=has(['angry','furious','terrible','unacceptable'])?'Angry':has(['frustrated','worried','concerned','still pending','not received','debited'])?'Frustrated / concerned':'Neutral';
+ const clean=message.trim().replace(/\s+/g,' ');
+ const summary=clean.length>260?clean.slice(0,257)+'…':clean;
+ const steps=['Verify the customer and relevant account or order using approved internal tools','Check the related transaction or service status and review available event history','Update the customer only after the facts have been confirmed'];
+ const greeting=customer.trim()?'Hi '+customer.trim()+',':'Hello,';
+ return {category,priority,sentiment,queue,summary,next_steps:steps,draft_reply:greeting+'\n\nThanks for contacting us. I’m sorry for the inconvenience. Our support team will review the details you shared and verify the current status. We’ll follow up with an update once the checks are complete.\n\nPlease do not share passwords, OTPs or full payment credentials.\n\nRegards,\nSupport Team'};
+}
 function showResult(data,source){
  $('empty').style.display='none';$('result').style.display='block';
  $('category').textContent=data.category;$('priority').textContent=data.priority;$('priority').className=data.priority==='Urgent'?'priority':'';
@@ -55,13 +74,17 @@ $('ticketForm').addEventListener('submit',async e=>{
  const button=$('analyze');button.disabled=true;button.textContent='Analyzing…';$('mode').textContent='Working';$('mode').className='status';
  try{
   $('errorMessage').style.display='none';
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),60000);
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
   let res;
   try{res=await fetch(API_BASE+'/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:$('customer').value,channel:$('channel').value,message:$('ticket').value}),signal:controller.signal});}
   finally{clearTimeout(timeout);}
   const raw=await res.text();let body;try{body=JSON.parse(raw);}catch{throw new Error('Server returned a non-JSON response ('+res.status+'). '+raw.slice(0,180));}if(!res.ok)throw new Error(body.error||'The AI request failed.');
   showResult(body,'Live AI · Gemini API');
- }catch(err){$('mode').textContent='Request failed';$('mode').className='status off';const message=err.name==='AbortError'?'The AI request timed out after 60 seconds. Please try again shortly.':err.message;$('errorMessage').textContent=message+' Check the service configuration and try again.';$('errorMessage').style.display='block';}
+ }catch(err){
+  showResult(ruleBasedTriage($('ticket').value,$('customer').value),'Rule-based fallback · AI unavailable');
+  const message=err.name==='AbortError'?'Gemini took longer than 15 seconds. Showing an instant rule-based result instead.':'Gemini is temporarily unavailable ('+err.message+'). Showing an instant rule-based result instead.';
+  $('errorMessage').textContent=message;$('errorMessage').style.display='block';
+ }
  finally{button.disabled=false;button.textContent='Analyze this ticket with AI';}
 });
 (async()=>{try{
@@ -70,12 +93,13 @@ $('ticketForm').addEventListener('submit',async e=>{
  liveAvailable=!!r.ok&&!!d.aiEnabled;
  $('modeHint').textContent=liveAvailable
   ?'Live AI is connected. Each submission is analyzed from its own message.'
-  :'AI service is not configured. Add GEMINI_API_KEY in Vercel Environment Variables to enable ticket-specific analysis.';
+   :'AI service is unavailable or not configured. The instant rule-based fallback is still available.';
 }catch{
  liveAvailable=false;
- $('modeHint').textContent='Could not reach the AI service. Check your connection or try again later.';
+ $('modeHint').textContent='Could not reach the AI service. The instant rule-based fallback is still available.';
 }
- $('analyze').disabled=!liveAvailable;
+ $('analyze').disabled=false;
+ if(!liveAvailable) $('mode').textContent='Fallback ready';
 })();;
 </script>
 </body></html>
