@@ -22,6 +22,7 @@
 <label for="ticket">Customer message</label><textarea id="ticket" maxlength="5000" required>Hi, I made a UPI payment of ₹2,500 about 40 minutes ago. The money has been debited from my bank account, but the order still shows payment pending. I need this resolved because the service is time-sensitive. Transaction reference: UPI123456789.</textarea>
 <div class="buttons"><button class="btn primary" id="analyze" type="submit" disabled>Analyze this ticket with AI</button></div>
 <p class="hint" id="modeHint">Checking the AI service…</p>
+<p class="hint" id="errorMessage" role="alert" aria-live="polite" style="color:#ffb4a9;display:none"></p>
 </form>
 </section>
 <section class="panel">
@@ -40,6 +41,7 @@
 </div>
 <script>
 const $=id=>document.getElementById(id);
+const API_BASE = "https://ai-ticket-triage-liart.vercel.app";
 let liveAvailable=false;
 function showResult(data,source){
  $('empty').style.display='none';$('result').style.display='block';
@@ -52,17 +54,18 @@ $('ticketForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!liveAvailable)return;
  const button=$('analyze');button.disabled=true;button.textContent='Analyzing…';$('mode').textContent='Working';$('mode').className='status';
  try{
+  $('errorMessage').style.display='none';
   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),60000);
   let res;
-  try{res=await fetch('/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:$('customer').value,channel:$('channel').value,message:$('ticket').value}),signal:controller.signal});}
+  try{res=await fetch(API_BASE+'/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:$('customer').value,channel:$('channel').value,message:$('ticket').value}),signal:controller.signal});}
   finally{clearTimeout(timeout);}
   const raw=await res.text();let body;try{body=JSON.parse(raw);}catch{throw new Error('Server returned a non-JSON response ('+res.status+'). '+raw.slice(0,180));}if(!res.ok)throw new Error(body.error||'The AI request failed.');
   showResult(body,'Live AI · Gemini API');
- }catch(err){$('mode').textContent='Request failed';$('mode').className='status off';const message=err.name==='AbortError'?'The AI request timed out after 45 seconds. Please try again shortly.':err.message;alert(message+' Check the server and API key, then try again.');}
+ }catch(err){$('mode').textContent='Request failed';$('mode').className='status off';const message=err.name==='AbortError'?'The AI request timed out after 60 seconds. Please try again shortly.':err.message;$('errorMessage').textContent=message+' Check the service configuration and try again.';$('errorMessage').style.display='block';}
  finally{button.disabled=false;button.textContent='Analyze this ticket with AI';}
 });
 (async()=>{try{
- const r=await fetch('/api/health');
+ const r=await fetch(API_BASE+'/api/health');
  const d=await r.json();
  liveAvailable=!!r.ok&&!!d.aiEnabled;
  $('modeHint').textContent=liveAvailable
@@ -70,7 +73,7 @@ $('ticketForm').addEventListener('submit',async e=>{
   :'AI service is not configured. Add GEMINI_API_KEY in Vercel Environment Variables to enable ticket-specific analysis.';
 }catch{
  liveAvailable=false;
- $('modeHint').textContent='AI service unavailable. Deploy the included API to Vercel and add GEMINI_API_KEY to enable live, question-specific analysis.';
+ $('modeHint').textContent='Could not reach the AI service. Check your connection or try again later.';
 }
  $('analyze').disabled=!liveAvailable;
 })();;
