@@ -22,7 +22,7 @@
 <label for="ticket">Customer message</label><textarea id="ticket" maxlength="5000" required>Hi, I made a UPI payment of ₹2,500 about 40 minutes ago. The money has been debited from my bank account, but the order still shows payment pending. I need this resolved because the service is time-sensitive. Transaction reference: UPI123456789.</textarea>
 <div class="buttons"><button class="btn primary" id="analyze" type="submit" disabled>Analyze this ticket with AI</button></div>
 <p class="hint" id="modeHint">Checking the AI service…</p>
-<p class="hint" id="errorMessage" role="alert" aria-live="polite" style="color:#ffb4a9;display:none"></p>
+<p class="hint" id="errorMessage" role="alert" aria-live="polite" style="color:#ffb4a9;display:none"></p>\n<p class="hint" id="staleNotice" role="status" aria-live="polite" style="color:#e9c47b;display:none"></p>
 </form>
 </section>
 <section class="panel">
@@ -43,6 +43,28 @@
 const $=id=>document.getElementById(id);
 const API_BASE = "https://ai-ticket-triage-liart.vercel.app";
 let liveAvailable=false;
+let requestVersion=0;
+let activeController=null;
+let lastAnalyzed=null;
+let requestInProgress=false;
+
+function getTicketSnapshot(){
+ return {customer:$('customer').value,channel:$('channel').value,message:$('ticket').value};
+}
+function sameTicket(a,b){
+ return !!a&&!!b&&a.customer===b.customer&&a.channel===b.channel&&a.message===b.message;
+}
+function updateEditState(){
+ if(!lastAnalyzed)return;
+ const changed=!sameTicket(getTicketSnapshot(),lastAnalyzed);
+ $('staleNotice').style.display=changed?'block':'none';
+ $('staleNotice').textContent=changed
+  ?(requestInProgress?'Ticket details changed while analysis is running. The current request still uses the submitted version. Submit again to analyze your latest edits.':'Ticket details have changed since the last analysis. The result is outdated; submit again to analyze the latest version.')
+  :'';
+}
+['customer','channel','ticket'].forEach(id=>$(id).addEventListener('input',updateEditState));
+$('channel').addEventListener('change',updateEditState);
+
 function ruleBasedTriage(message, customer) {
  const text=message.toLowerCase();
  const has=(words)=>words.some(w=>text.includes(w));
@@ -67,39 +89,65 @@ function showResult(data,source){
  $('category').textContent=data.category;$('priority').textContent=data.priority;$('priority').className=data.priority==='Urgent'?'priority':'';
  $('sentiment').textContent=data.sentiment;$('queue').textContent=data.queue;
  $('summary').textContent=data.summary;$('steps').textContent=data.next_steps.map((s,i)=>(i+1)+'. '+s).join('\n');$('reply').textContent=data.draft_reply;
- $('mode').textContent=source;$('mode').className='status'+(source==='Sample preview'?' off':'');
+ $('mode').textContent=source;$('mode').className='status'+(source.includes('fallback')?' off':'');
 }
+
 $('ticketForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!liveAvailable)return;
- const button=$('analyze');button.disabled=true;button.textContent='Analyzing…';$('mode').textContent='Working';$('mode').className='status';
+ e.preventDefault();
+ const submitted=getTicketSnapshot();
+ const thisRequest=++requestVersion;
+ if(activeController)activeController.abort();
+ const controller=new AbortController();
+ activeController=controller;
+ requestInProgress=true;
+ lastAnalyzed=submitted;
+ $('staleNotice').style.display='none';
+ $('errorMessage').style.display='none';
+ const button=$('analyze');
+ button.disabled=true;button.textContent='Analyzing…';
+ $('mode').textContent='Working';$('mode').className='status';
+ const timeout=setTimeout(()=>controller.abort(),15000);
  try{
-  $('errorMessage').style.display='none';
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
   let res;
-  try{res=await fetch(API_BASE+'/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:$('customer').value,channel:$('channel').value,message:$('ticket').value}),signal:controller.signal});}
-  finally{clearTimeout(timeout);}
-  const raw=await res.text();let body;try{body=JSON.parse(raw);}catch{throw new Error('Server returned a non-JSON response ('+res.status+'). '+raw.slice(0,180));}if(!res.ok)throw new Error(body.error||'The AI request failed.');
+  try{
+   res=await fetch(API_BASE+'/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(submitted),signal:controller.signal});
+  }finally{clearTimeout(timeout);}
+  if(thisRequest!==requestVersion)return;
+  const raw=await res.text();
+  if(thisRequest!==requestVersion)return;
+  let body;
+  try{body=JSON.parse(raw);}catch{throw new Error('Server returned a non-JSON response ('+res.status+'). '+raw.slice(0,180));}
+  if(!res.ok)throw new Error(body.error||'The AI request failed.');
   showResult(body,'Live AI · Gemini API');
  }catch(err){
-  showResult(ruleBasedTriage($('ticket').value,$('customer').value),'Rule-based fallback · AI unavailable');
-  const message=err.name==='AbortError'?'Gemini took longer than 15 seconds. Showing an instant rule-based result instead.':'Gemini is temporarily unavailable ('+err.message+'). Showing an instant rule-based result instead.';
+  if(thisRequest!==requestVersion||err.name==='AbortError'&&controller.signal.aborted&&activeController!==controller)return;
+  if(err.name==='AbortError'&&thisRequest!==requestVersion)return;
+  showResult(ruleBasedTriage(submitted.message,submitted.customer),'Rule-based fallback · AI unavailable');
+  const message=err.name==='AbortError'?'Gemini took longer than 15 seconds. Showing an instant rule-based result for the submitted version instead.':'Gemini is temporarily unavailable ('+err.message+'). Showing an instant rule-based result for the submitted version instead.';
   $('errorMessage').textContent=message;$('errorMessage').style.display='block';
+ }finally{
+  if(thisRequest===requestVersion){
+   requestInProgress=false;
+   if(activeController===controller)activeController=null;
+   button.disabled=false;button.textContent='Analyze this ticket with AI';
+   updateEditState();
+  }
  }
- finally{button.disabled=false;button.textContent='Analyze this ticket with AI';}
 });
-(async()=>{try{
- const r=await fetch(API_BASE+'/api/health');
- const d=await r.json();
- liveAvailable=!!r.ok&&!!d.aiEnabled;
- $('modeHint').textContent=liveAvailable
-  ?'Live AI is connected. Each submission is analyzed from its own message.'
+(async()=>{
+ try{
+  const r=await fetch(API_BASE+'/api/health');
+  const d=await r.json();
+  liveAvailable=!!r.ok&&!!d.aiEnabled;
+  $('modeHint').textContent=liveAvailable
+   ?'Live AI is connected. Each submission is analyzed from its own submitted message.'
    :'AI service is unavailable or not configured. The instant rule-based fallback is still available.';
-}catch{
- liveAvailable=false;
- $('modeHint').textContent='Could not reach the AI service. The instant rule-based fallback is still available.';
-}
+ }catch{
+  liveAvailable=false;
+  $('modeHint').textContent='Could not reach the AI service. The instant rule-based fallback is still available.';
+ }
  $('analyze').disabled=false;
- if(!liveAvailable) $('mode').textContent='Fallback ready';
-})();;
+ if(!liveAvailable)$('mode').textContent='Fallback ready';
+})();
 </script>
 </body></html>
