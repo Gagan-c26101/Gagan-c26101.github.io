@@ -22,7 +22,8 @@
 <label for="ticket">Customer message</label><textarea id="ticket" maxlength="5000" required>Hi, I made a UPI payment of ₹2,500 about 40 minutes ago. The money has been debited from my bank account, but the order still shows payment pending. I need this resolved because the service is time-sensitive. Transaction reference: UPI123456789.</textarea>
 <div class="buttons"><button class="btn primary" id="analyze" type="submit" disabled>Analyze this ticket with AI</button></div>
 <p class="hint" id="modeHint">Checking the AI service…</p>
-<p class="hint" id="errorMessage" role="alert" aria-live="polite" style="color:#ffb4a9;display:none"></p>\n<p class="hint" id="staleNotice" role="status" aria-live="polite" style="color:#e9c47b;display:none"></p>
+<p class="hint" id="errorMessage" role="alert" aria-live="polite" style="color:#ffb4a9;display:none"></p>
+<p class="hint" id="staleNotice" role="status" aria-live="polite" style="color:#e9c47b;display:none"></p>
 </form>
 </section>
 <section class="panel">
@@ -41,94 +42,103 @@
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const API_BASE = "https://ai-ticket-triage-liart.vercel.app";
-let liveAvailable=false;
-let requestVersion=0;
-let activeController=null;
-let lastAnalyzed=null;
-let requestInProgress=false;
-
-function getTicketSnapshot(){
- return {customer:$('customer').value,channel:$('channel').value,message:$('ticket').value};
-}
-function sameTicket(a,b){
- return !!a&&!!b&&a.customer===b.customer&&a.channel===b.channel&&a.message===b.message;
-}
+const API_BASE="https://ai-ticket-triage-liart.vercel.app";
+let requestVersion=0,activeController=null,lastAnalyzed=null,requestInProgress=false;
+function getTicketSnapshot(){return {customer:$('customer').value,channel:$('channel').value,message:$('ticket').value};}
+function sameTicket(a,b){return !!a&&!!b&&a.customer===b.customer&&a.channel===b.channel&&a.message===b.message;}
 function updateEditState(){
  if(!lastAnalyzed)return;
  const changed=!sameTicket(getTicketSnapshot(),lastAnalyzed);
  $('staleNotice').style.display=changed?'block':'none';
  $('staleNotice').textContent=changed
-  ?(requestInProgress?'Ticket details changed while analysis is running. The current request still uses the submitted version. Submit again to analyze your latest edits.':'Ticket details have changed since the last analysis. The result is outdated; submit again to analyze the latest version.')
+  ?(requestInProgress?'Ticket details changed while analysis is running. The current request uses the submitted version. Submit again to analyze your latest edits.':'Ticket details have changed since the last analysis. Submit again to analyze the latest version.')
   :'';
 }
 ['customer','channel','ticket'].forEach(id=>$(id).addEventListener('input',updateEditState));
 $('channel').addEventListener('change',updateEditState);
-
-function ruleBasedTriage(message, customer) {
- const text=message.toLowerCase();
- const has=(words)=>words.some(w=>text.includes(w));
- let category='Other',queue='General support',priority='Normal';
- if(has(['payment','upi','debited','charged','transaction','paid'])){category='Payment issue';queue='Payments support';}
- else if(has(['refund','cancel','cancellation','reversal'])){category='Refund or cancellation';queue='Billing and refunds';}
- else if(has(['login','log in','password','otp','locked','sign in','account'])){category='Account access';queue='Account support';}
- else if(has(['booking','order','ticket','delivery','reservation'])){category='Order or booking';queue='Operations';}
- else if(has(['error','crash','bug','not working','failed','unable to','technical'])){category='Technical issue';queue='Technical support';}
- if(has(['fraud','hacked','unauthorized','stolen','account compromised','security breach'])) priority='Urgent';
- else if(has(['urgent','immediately','time-sensitive','cannot access','money debited','service is down'])) priority='High';
- else if(has(['when will','just checking','feature request','suggestion'])) priority='Low';
- const sentiment=has(['angry','furious','terrible','unacceptable'])?'Angry':has(['frustrated','worried','concerned','still pending','not received','debited'])?'Frustrated / concerned':'Neutral';
- const clean=message.trim().replace(/\s+/g,' ');
- const summary=clean.length>260?clean.slice(0,257)+'…':clean;
- const steps=['Verify the customer and relevant account or order using approved internal tools','Check the related transaction or service status and review available event history','Update the customer only after the facts have been confirmed'];
- const greeting=customer.trim()?'Hi '+customer.trim()+',':'Hello,';
- return {category,priority,sentiment,queue,summary,next_steps:steps,draft_reply:greeting+'\n\nThanks for contacting us. I’m sorry for the inconvenience. Our support team will review the details you shared and verify the current status. We’ll follow up with an update once the checks are complete.\n\nPlease do not share passwords, OTPs or full payment credentials.\n\nRegards,\nSupport Team'};
+function clearPreviousResult(){
+ $('empty').style.display='grid';$('result').style.display='none';
+ ['category','priority','sentiment','queue','summary','steps','reply'].forEach(id=>$(id).textContent='');
+ $('mode').textContent='Analyzing';$('mode').className='status';
 }
-function showResult(data,source){
+function showFailure(message){
+ $('empty').style.display='grid';$('result').style.display='none';
+ $('empty').innerHTML='<div><strong>Analysis unavailable</strong>'+message+'</div>';
+ $('mode').textContent='Failed after 3 attempts';$('mode').className='status off';
+}
+function showResult(data){
  $('empty').style.display='none';$('result').style.display='block';
  $('category').textContent=data.category;$('priority').textContent=data.priority;$('priority').className=data.priority==='Urgent'?'priority':'';
  $('sentiment').textContent=data.sentiment;$('queue').textContent=data.queue;
  $('summary').textContent=data.summary;$('steps').textContent=data.next_steps.map((s,i)=>(i+1)+'. '+s).join('\n');$('reply').textContent=data.draft_reply;
- $('mode').textContent=source;$('mode').className='status'+(source.includes('fallback')?' off':'');
+ $('mode').textContent='Live AI · Gemini';$('mode').className='status';
 }
-
+function wait(ms,signal){return new Promise((resolve,reject)=>{
+ const timer=setTimeout(resolve,ms);
+ signal.addEventListener('abort',()=>{clearTimeout(timer);reject(new DOMException('Aborted','AbortError'));},{once:true});
+});}
 $('ticketForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const submitted=getTicketSnapshot();
+ if(submitted.message.trim().length<12){$('errorMessage').textContent='Please enter at least 12 characters.';$('errorMessage').style.display='block';return;}
  const thisRequest=++requestVersion;
  if(activeController)activeController.abort();
- const controller=new AbortController();
- activeController=controller;
- requestInProgress=true;
- lastAnalyzed=submitted;
- $('staleNotice').style.display='none';
- $('errorMessage').style.display='none';
- const button=$('analyze');
- button.disabled=true;button.textContent='Analyzing…';
- $('mode').textContent='Working';$('mode').className='status';
- const timeout=setTimeout(()=>controller.abort(),15000);
+ const controller=new AbortController();activeController=controller;
+ requestInProgress=true;lastAnalyzed=submitted;
+ $('staleNotice').style.display='none';$('errorMessage').style.display='none';
+ clearPreviousResult();
+ const button=$('analyze');button.disabled=true;
+ const maxAttempts=3;
+ let finalError=null;
  try{
-  let res;
-  try{
-   res=await fetch(API_BASE+'/api/triage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(submitted),signal:controller.signal});
-  }finally{clearTimeout(timeout);}
-  if(thisRequest!==requestVersion)return;
-  const raw=await res.text();
-  if(thisRequest!==requestVersion)return;
-  let body;
-  try{body=JSON.parse(raw);}catch{throw new Error('Server returned a non-JSON response ('+res.status+'). '+raw.slice(0,180));}
-  if(!res.ok)throw new Error(body.error||'The AI request failed.');
-  showResult(body,'Live AI · Gemini API');
+  for(let attempt=1;attempt<=maxAttempts;attempt++){
+   if(thisRequest!==requestVersion)return;
+   button.textContent='Analyzing · Attempt '+attempt+' of '+maxAttempts;
+   const attemptController=new AbortController();
+   const abortAttempt=()=>attemptController.abort();
+   controller.signal.addEventListener('abort',abortAttempt,{once:true});
+   const timeout=setTimeout(()=>attemptController.abort(),20000);
+   try{
+    const response=await fetch(API_BASE+'/api/triage',{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify(submitted),signal:attemptController.signal
+    });
+    const raw=await response.text();
+    if(thisRequest!==requestVersion)return;
+    let data;try{data=JSON.parse(raw);}catch{throw new Error('Invalid response from AI service.');}
+    if(!response.ok)throw new Error(data.error||'AI request failed (HTTP '+response.status+').');
+    if(thisRequest!==requestVersion)return;
+    showResult(data);
+    finalError=null;
+    break;
+   }catch(err){
+    if(thisRequest!==requestVersion)return;
+    if(controller.signal.aborted)return;
+    finalError=err;
+    if(attempt<maxAttempts){
+     button.textContent='Retrying · Attempt '+(attempt+1)+' of '+maxAttempts;
+     await wait(700*attempt,controller.signal);
+    }
+   }finally{
+    clearTimeout(timeout);
+    controller.signal.removeEventListener('abort',abortAttempt);
+   }
+  }
+  if(thisRequest===requestVersion&&finalError){
+   const detail=finalError.name==='AbortError'?'The request timed out.':'Last error: '+finalError.message;
+   showFailure('Token limit reached or Gemini is unavailable after 3 attempts. Please try again later. '+detail);
+   $('errorMessage').textContent='Analysis failed after three attempts. No demo or rule-based reply was generated.';
+   $('errorMessage').style.display='block';
+  }
  }catch(err){
-  if(thisRequest!==requestVersion||err.name==='AbortError'&&controller.signal.aborted&&activeController!==controller)return;
-  if(err.name==='AbortError'&&thisRequest!==requestVersion)return;
-  showResult(ruleBasedTriage(submitted.message,submitted.customer),'Rule-based fallback · AI unavailable');
-  const message=err.name==='AbortError'?'Gemini took longer than 15 seconds. Showing an instant rule-based result for the submitted version instead.':'Gemini is temporarily unavailable ('+err.message+'). Showing an instant rule-based result for the submitted version instead.';
-  $('errorMessage').textContent=message;$('errorMessage').style.display='block';
+  if(err.name!=='AbortError'&&thisRequest===requestVersion){
+   showFailure('Token limit reached or Gemini is unavailable after 3 attempts. Please try again later.');
+   $('errorMessage').textContent='Analysis failed after three attempts. No demo or rule-based reply was generated.';
+   $('errorMessage').style.display='block';
+  }
  }finally{
   if(thisRequest===requestVersion){
-   requestInProgress=false;
-   if(activeController===controller)activeController=null;
+   requestInProgress=false;activeController=null;
    button.disabled=false;button.textContent='Analyze this ticket with AI';
    updateEditState();
   }
@@ -136,18 +146,14 @@ $('ticketForm').addEventListener('submit',async e=>{
 });
 (async()=>{
  try{
-  const r=await fetch(API_BASE+'/api/health');
-  const d=await r.json();
-  liveAvailable=!!r.ok&&!!d.aiEnabled;
-  $('modeHint').textContent=liveAvailable
-   ?'Live AI is connected. Each submission is analyzed from its own submitted message.'
-   :'AI service is unavailable or not configured. The instant rule-based fallback is still available.';
+  const r=await fetch(API_BASE+'/api/health');const d=await r.json();
+  $('modeHint').textContent=r.ok&&d.aiEnabled
+   ?'Live Gemini AI is connected. Failed requests are retried up to 3 times.'
+   :'Gemini is currently unavailable. Submissions will still attempt the API up to 3 times.';
  }catch{
-  liveAvailable=false;
-  $('modeHint').textContent='Could not reach the AI service. The instant rule-based fallback is still available.';
+  $('modeHint').textContent='Could not check Gemini health. Submissions will still attempt the API up to 3 times.';
  }
  $('analyze').disabled=false;
- if(!liveAvailable)$('mode').textContent='Fallback ready';
 })();
 </script>
 </body></html>
