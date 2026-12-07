@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Gagan — Software Engineer focused on product engineering, backend systems, integrations and practical automation." />
   <meta name="theme-color" content="#0b1020" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Gagan — Software Engineer & Product Builder" />
+  <meta property="og:description" content="Fintech engineering, backend systems, API integrations and practical AI automation." />
+  <meta property="og:url" content="https://gagan-c26101.github.io/" />
+  <meta name="color-scheme" content="dark" />
   <title>Gagan — Software Engineer & Product Builder</title>
   <style>
     :root{--bg:#0b1020;--panel:#111a2e;--panel2:#0e1729;--text:#edf3ff;--muted:#9aabc5;--line:#26344d;--accent:#75e0c1;--accent2:#8aa8ff;--max:1120px}
@@ -96,6 +101,104 @@
       footer{display:block;line-height:1.9}
       footer span{display:block;margin-top:8px}
     }
+        /* Portfolio refresh: visual system, project previews and accessible mobile menu */
+    .nav{height:78px;gap:22px}
+    .navlinks{gap:22px}
+    .navlinks a{font-size:13px;transition:color .2s ease}
+    .menu-toggle{display:none}
+    .hero{padding:112px 0 100px;grid-template-columns:minmax(0,1.2fr) minmax(310px,.8fr);gap:64px}
+    .hero .eyebrow{font-size:11px;letter-spacing:.11em}
+    .hero-divider{color:#52647d}
+    h1{font-size:clamp(52px,6.8vw,82px);line-height:.99;letter-spacing:-.075em}
+    h1 em{background:linear-gradient(100deg,#75e0c1 5%,#9bb6ff 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{font-size:18px;max-width:610px;color:#bdc9dc}
+    .hero-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+    .hero-tags span{font:11px ui-monospace,monospace;color:#c5d4e9;border:1px solid #34445f;background:#111c30;padding:7px 10px;border-radius:6px}
+    .hero-footnote{display:flex;align-items:center;gap:9px;margin:23px 0 0;color:#8fa2bd;font-size:12px}
+    .hero-footnote-dot{width:7px;height:7px;background:var(--accent);border-radius:50%;box-shadow:0 0 12px #75e0c188}
+    .terminal{transform:none;border-color:#344966;background:linear-gradient(145deg,#101d32,#091321);box-shadow:0 30px 90px #0006}
+    .termhead{align-items:center}
+    .termhead:after{content:"gagan / profile";margin-left:auto;color:#8294ad;font:11px ui-monospace,monospace}
+    .termcontent{padding:25px 22px 28px;line-height:2.15}
+    .term-label{display:flex;justify-content:space-between;color:#8194b0;font-size:10px;letter-spacing:.12em;margin-bottom:18px}
+    .term-label span{color:#52647d}
+    .terminal-rule{height:1px;background:#ffffff16;margin:17px 0}
+    .terminal-status{font-size:10px;letter-spacing:.08em}
+    .projectgrid{gap:20px}
+    .project{min-height:0;padding:17px;overflow:hidden}
+    .project-art{height:154px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #ffffff12;border-radius:10px;margin-bottom:20px;background:#0b1728}
+    .project-art:before,.project-art:after{content:"";position:absolute;border:1px solid #ffffff12;border-radius:50%;width:190px;height:190px}
+    .project-art:after{width:260px;height:260px}
+    .art-symbol{position:relative;z-index:1;font-size:64px;font-weight:800;letter-spacing:-.08em;color:#eaf4ff;text-shadow:0 0 38px #75e0c155}
+    .art-caption{position:absolute;z-index:2;left:14px;right:14px;bottom:12px;display:flex;justify-content:space-between;font:9px ui-monospace,monospace;letter-spacing:.12em;color:#a8bad2}
+    .art-caption b{color:#7187a7;font-weight:400}
+    .project-crypto .project-art{background:radial-gradient(circle at 50% 45%,#244a61 0,#10243b 42%,#0b1728 80%)}
+    .project-go .project-art{background:radial-gradient(circle at 50% 40%,#1d5361 0,#10283a 48%,#0b1728 85%)}
+    .project-go .art-symbol{font-size:58px;color:#8de6ed}
+    .project-bot .project-art{background:radial-gradient(circle at 50% 50%,#3b315e 0,#1d1c3a 48%,#0b1728 90%)}
+    .project-cloud .project-art{background:radial-gradient(circle at 50% 50%,#34466d 0,#182744 48%,#0b1728 90%)}
+    .project-flow .project-art{background:radial-gradient(circle at 50% 50%,#1e5149 0,#142f37 48%,#0b1728 90%)}
+    .project-ai .project-art{background:radial-gradient(circle at 50% 50%,#3e3b6a 0,#20213f 48%,#0b1728 90%)}
+    .art-grid{position:absolute;inset:0;background-image:linear-gradient(#8de6ed12 1px,transparent 1px),linear-gradient(90deg,#8de6ed12 1px,transparent 1px);background-size:22px 22px;mask-image:radial-gradient(ellipse,#000 10%,transparent 75%)}
+    .art-chart{position:absolute;bottom:31px;left:18%;right:18%;height:58px;display:flex;align-items:end;gap:8px;transform:skewY(-13deg)}
+    .art-chart i{flex:1;height:30%;background:#b7a4ff;border-radius:3px 3px 0 0;opacity:.8}
+    .art-chart i:nth-child(2){height:48%}.art-chart i:nth-child(3){height:38%}.art-chart i:nth-child(4){height:68%}.art-chart i:nth-child(5){height:57%}.art-chart i:nth-child(6){height:82%}.art-chart i:nth-child(7){height:100%;background:#d5caff}
+    .art-cloud{position:absolute;bottom:40px;color:#c6d8ff;font:12px ui-monospace,monospace;letter-spacing:.1em}
+    .art-cloud span{color:var(--accent);padding:0 12px}
+    .art-flow{position:absolute;bottom:39px;display:flex;align-items:center;gap:9px;color:var(--accent);font:9px ui-monospace,monospace}
+    .art-flow i{font-style:normal;padding:8px 9px;border:1px solid #75e0c155;background:#0d292b;border-radius:5px;color:#d1f5e9}
+    .art-ticket{position:absolute;bottom:32px;display:flex;flex-direction:column;gap:5px;text-align:center}
+    .art-ticket span{font:9px ui-monospace,monospace;color:#a7a5dc;letter-spacing:.1em}
+    .art-ticket b{font-size:12px;color:#e4e3ff;font-weight:600}
+    .projecttop{margin-bottom:2px}
+    .project h3{font-size:20px;margin:15px 0 8px}
+    .project p{line-height:1.7}
+    .projectlinks{gap:20px;flex-wrap:wrap}
+    .projectlinks a{transition:color .2s ease}
+    .projectlinks a:hover{color:#d2fff3}
+    .project .note{line-height:1.6}
+    .section-head{margin-bottom:34px}
+    .section-head h2{max-width:680px}
+    .card:hover{transform:translateY(-4px)}
+    .project:hover .project-art:after{transform:scale(1.12);transition:transform .35s ease}
+    .callout{background:radial-gradient(circle at 90% 20%,#294a55 0,#17302f 36%,#14203a 100%);border-color:#426d68}
+    .callout .btn{white-space:nowrap}
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr minmax(260px,.8fr);gap:30px;padding:82px 0}
+      .hero .eyebrow{font-size:10px}
+      h1{font-size:clamp(48px,7vw,68px)}
+      .lead{font-size:16px}
+      .navlinks{gap:13px}
+      .navlinks a{font-size:12px}
+    }
+    @media(max-width:700px){
+      .nav{height:auto;min-height:70px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 0;gap:10px}
+      .menu-toggle{display:flex;width:42px;height:42px;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);background:#111a2e;border-radius:9px;cursor:pointer}
+      .menu-toggle span{display:block;width:17px;height:2px;background:var(--text);border-radius:2px;transition:transform .2s ease,opacity .2s ease}
+      .menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
+      .menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+      .menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
+      .navlinks{display:none;order:3;width:100%;padding:9px 0 4px;flex-direction:column;align-items:stretch;gap:2px;white-space:normal}
+      .navlinks.is-open{display:flex}
+      .navlinks a{padding:11px 12px;border-radius:7px;font-size:14px}
+      .navlinks a:hover{background:#ffffff0a}
+      .hero{grid-template-columns:1fr;padding:60px 0 55px;gap:34px}
+      h1{font-size:clamp(48px,12vw,66px)}
+      .hero-footnote{flex-wrap:wrap}
+      .terminal{max-width:none}
+      .projectgrid{grid-template-columns:1fr}
+      .project-art{height:165px}
+      .skills{grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media(max-width:480px){
+      .skills{grid-template-columns:1fr}
+      .hero-tags{gap:6px}
+      .hero-tags span{font-size:10px}
+      .actions .btn{flex:1 1 auto;justify-content:center}
+      .section-head h2{font-size:32px}
+      .project-art{height:148px}
+      .callout{padding:22px}
+    }
     @media(prefers-reduced-motion:reduce){
       html{scroll-behavior:auto}
       *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -105,35 +208,38 @@
 <body>
   <a class="skip-link" href="#main-content">Skip to content</a>
   <header class="wrap nav">
-    <a class="brand" href="#top">Gagan<span>.</span></a>
-    <nav class="navlinks" aria-label="Main navigation">
-      <a href="#about">About</a><a href="#work">Projects</a><a href="/demos/ai-ticket-triage/">AI Demo ↗</a><a href="#skills">Skills</a><a href="#contact">Contact</a>
+    <a class="brand" href="#top" aria-label="Gagan, home">Gagan<span>.</span></a>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation" aria-label="Open navigation">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="navlinks" id="site-navigation" aria-label="Main navigation">
+      <a href="#about">About</a><a href="#work">Projects</a><a href="/demos/ai-ticket-triage/">AI Demo <span aria-hidden="true">↗</span></a><a href="#skills">Skills</a><a href="#experience">Experience</a><a href="#contact">Contact</a>
     </nav>
   </header>
 
   <main id="top" tabindex="-1">
     <div class="wrap hero">
       <div>
-        <div class="eyebrow"><span class="dot"></span> Software Engineer · Product-minded builder</div>
-        <h1>Building useful<br/><em>things that work.</em></h1>
-        <p class="lead">I'm Gagan, a software engineer with 3 years of experience building and supporting production software. I work across backend systems, APIs, web applications and integrations — with a growing focus on practical AI and workflow automation.</p>
+        <div class="eyebrow"><span class="dot"></span> SOFTWARE ENGINEER <span class="hero-divider">/</span> PRODUCT-MINDED BUILDER</div>
+        <h1>Engineering<br/>ideas into<br/><em>working products.</em></h1>
+        <p class="lead">I'm Gagan — a software engineer with 3 years of experience across fintech products, backend services, APIs and web applications. I enjoy understanding real user problems, building reliable systems and turning repetitive workflows into practical automation.</p>
+        <div class="hero-tags"><span>Backend & APIs</span><span>Product engineering</span><span>AI automation</span></div>
         <div class="actions">
-          <a class="btn primary" href="#work">Explore projects <span>↘</span></a>
-          <a class="btn" href="/demos/ai-ticket-triage/">Try AI support demo ↗</a>
-          <a class="btn" href="https://github.com/Gagan-c26101" target="_blank" rel="noreferrer">GitHub ↗</a>
-          <a class="btn" href="mailto:gagankc65@gmail.com">Email me ↗</a>
+          <a class="btn primary" href="#work">Explore my work <span aria-hidden="true">↘</span></a>
+          <a class="btn" href="mailto:gagankc65@gmail.com">Let's connect <span aria-hidden="true">↗</span></a>
         </div>
+        <p class="hero-footnote"><span class="hero-footnote-dot"></span> Based in Bengaluru, India <span>·</span> Open to meaningful engineering challenges</p>
       </div>
-      <div class="terminal" aria-label="Code terminal illustration">
+      <div class="terminal" aria-label="A snapshot of Gagan's engineering focus">
         <div class="termhead"><i class="orb"></i><i class="orb"></i><i class="orb"></i></div>
         <div class="termcontent">
-          <div><span class="dim">~/gagan</span> <span class="green">$</span> whoami</div>
-          <div class="blue">product-minded engineer</div>
-          <div><span class="dim">~/gagan</span> <span class="green">$</span> focus --areas</div>
-          <div>backend systems</div><div>API integrations</div><div>web applications</div><div>automation workflows</div>
-          <div><span class="dim">~/gagan</span> <span class="green">$</span> status</div>
-          <div class="green">● Open to building what matters</div>
-          <div><span class="dim">~/gagan</span> <span class="green">$</span> <span class="blue">_</span></div>
+          <div class="term-label">ENGINEERING PROFILE <span>01 — 04</span></div>
+          <div><span class="dim">~/gagan</span> <span class="green">$</span> stack --primary</div>
+          <div class="blue">Go · Node.js · TypeScript</div>
+          <div><span class="dim">~/gagan</span> <span class="green">$</span> build --focus</div>
+          <div>Reliable backend services</div><div>API & payment integrations</div><div>Useful product experiences</div><div>Human-centered AI workflows</div>
+          <div class="terminal-rule"></div>
+          <div class="terminal-status"><span class="green">●</span> BUILDING / LEARNING / SHIPPING</div>
         </div>
       </div>
     </div>
@@ -157,48 +263,54 @@
       <div class="wrap">
         <div class="section-head"><div><div class="kicker">02 / Selected work</div><h2>Projects & engineering work.</h2></div><p class="sub">A selection of personal repositories and professional experience. Open the source repositories for implementation details.</p></div>
         <div class="projectgrid">
-          <article class="card project">
+          <article class="card project project-crypto">
+            <div class="project-art" aria-hidden="true"><span class="art-symbol">₿</span><span class="art-caption">WEB APPLICATION <b>01</b></span><div class="art-orbit"></div></div>
             <div class="projecttop"><span class="tag">PERSONAL PROJECT</span><span class="tag">01</span></div>
             <h3>Crypto Next.js Application</h3>
             <p>A TypeScript and Next.js application organized into app routes, reusable components, hooks, library utilities and styling. A showcase of frontend structure and component-driven development.</p>
             <div class="stack"><span>Next.js</span><span>TypeScript</span><span>React</span><span>Tailwind CSS</span></div>
-            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/crypto-next-js-project" target="_blank" rel="noreferrer">View repository ↗</a></div>
+            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/crypto-next-js-project" target="_blank" rel="noreferrer">Explore source <span aria-hidden="true">↗</span></a></div>
           </article>
-          <article class="card project">
+          <article class="card project project-go">
+            <div class="project-art" aria-hidden="true"><span class="art-symbol">Go</span><span class="art-caption">BACKEND SYSTEM <b>02</b></span><div class="art-grid"></div></div>
             <div class="projecttop"><span class="tag">PERSONAL PROJECT</span><span class="tag">02</span></div>
             <h3>Go Backend Service</h3>
             <p>A structured Go backend repository with controllers, database, jobs, middleware, models, routers, utilities and validators. Includes a Dockerfile and Kubernetes deployment configuration.</p>
             <div class="stack"><span>Go</span><span>REST APIs</span><span>Docker</span><span>Kubernetes</span></div>
-            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/golang-code" target="_blank" rel="noreferrer">View repository ↗</a></div>
+            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/golang-code" target="_blank" rel="noreferrer">Explore source <span aria-hidden="true">↗</span></a></div>
             <div class="note">The repository includes a sample secret file; verify it contains no real credentials before sharing this project publicly.</div>
           </article>
-          <article class="card project">
+          <article class="card project project-bot">
+            <div class="project-art" aria-hidden="true"><span class="art-symbol">↗</span><span class="art-caption">TRADING EXPERIMENT <b>03</b></span><div class="art-chart"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
             <div class="projecttop"><span class="tag">PERSONAL PROJECT</span><span class="tag">03</span></div>
             <h3>Crypto Trading Bot</h3>
             <p>A Python project exploring triangular-arbitrage detection, with a dedicated module, application entry point and tests. Presented as an engineering experiment, not a claim of trading profitability.</p>
             <div class="stack"><span>Python</span><span>Automation</span><span>Testing</span></div>
-            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/Crypto-Trading-Bot" target="_blank" rel="noreferrer">View repository ↗</a></div>
+            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/Crypto-Trading-Bot" target="_blank" rel="noreferrer">Explore source <span aria-hidden="true">↗</span></a></div>
           </article>
-          <article class="card project">
+          <article class="card project project-cloud">
+            <div class="project-art" aria-hidden="true"><span class="art-symbol">⌘</span><span class="art-caption">INFRASTRUCTURE <b>04</b></span><div class="art-cloud">AWS <span>↗</span> NGINX</div></div>
             <div class="projecttop"><span class="tag">PERSONAL PROJECT</span><span class="tag">04</span></div>
             <h3>Server Setup Notes</h3>
             <p>Practical deployment notes covering AWS and Nginx setup. Documents infrastructure configuration and the steps involved in getting services running.</p>
             <div class="stack"><span>AWS</span><span>Nginx</span><span>Deployment</span></div>
-            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/server-setup" target="_blank" rel="noreferrer">View repository ↗</a></div>
+            <div class="projectlinks"><a href="https://github.com/Gagan-c26101/server-setup" target="_blank" rel="noreferrer">Explore source <span aria-hidden="true">↗</span></a></div>
           </article>
-          <article class="card project">
-            <div class="projecttop"><span class="tag">AUTOMATION HUB</span><span class="tag">06</span></div>
+          <article class="card project project-flow">
+            <div class="project-art" aria-hidden="true"><span class="art-symbol">⌁</span><span class="art-caption">OPERATIONS AUTOMATION <b>05</b></span><div class="art-flow"><i>BRIEF</i><span>→</span><i>REVIEW</i><span>→</span><i>SHIP</i></div></div>
+            <div class="projecttop"><span class="tag">AUTOMATION HUB</span><span class="tag">05</span></div>
             <h3>FlowOps — Marketing & Operations Hub</h3>
             <p>A lightweight internal workspace prototype for campaign content, approval queues, task tracking, workflow activity and webhook integrations. Includes CSV export and browser-persisted demo data.</p>
             <div class="stack"><span>JavaScript</span><span>HTML/CSS</span><span>Webhooks</span><span>Workflow Automation</span><span>Analytics</span></div>
-            <div class="projectlinks"><a href="/demos/flowops/" target="_blank" rel="noreferrer">Try demo ↗</a><a href="https://github.com/Gagan-c26101/Gagan-c26101.github.io/tree/main/demos/flowops" target="_blank" rel="noreferrer">View source ↗</a></div>
+            <div class="projectlinks"><a href="/demos/flowops/" target="_blank" rel="noreferrer">Launch demo <span aria-hidden="true">↗</span></a><a href="https://github.com/Gagan-c26101/Gagan-c26101.github.io/tree/main/demos/flowops" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a></div>
           </article>
-          <article class="card project">
-            <div class="projecttop"><span class="tag">AI AUTOMATION DEMO</span><span class="tag">05</span></div>
+          <article class="card project project-ai">
+            <div class="project-art" aria-hidden="true"><span class="art-symbol">✳</span><span class="art-caption">AI-ASSISTED SUPPORT <b>06</b></span><div class="art-ticket"><span>INCOMING TICKET</span><b>Classify → Prioritize → Assist</b></div></div>
+            <div class="projecttop"><span class="tag">AI AUTOMATION DEMO</span><span class="tag">06</span></div>
             <h3>AI Support Ticket Triage</h3>
             <p>A practical support workflow that classifies customer issues, assesses urgency and sentiment, summarizes the request, recommends a queue and next steps, and drafts a response. Uses the OpenAI Responses API with structured JSON output; a human reviews every recommendation.</p>
             <div class="stack"><span>OpenAI API</span><span>Node.js</span><span>Express</span><span>Structured Outputs</span><span>JavaScript</span></div>
-            <div class="projectlinks"><a href="/demos/ai-ticket-triage/" target="_blank" rel="noreferrer">Try demo ↗</a><a href="https://github.com/Gagan-c26101/Gagan-c26101.github.io/tree/main/demos/ai-ticket-triage" target="_blank" rel="noreferrer">View source ↗</a></div>
+            <div class="projectlinks"><a href="/demos/ai-ticket-triage/" target="_blank" rel="noreferrer">Launch demo <span aria-hidden="true">↗</span></a><a href="https://github.com/Gagan-c26101/Gagan-c26101.github.io/tree/main/demos/ai-ticket-triage" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a></div>
             <div class="note">Live ticket-specific AI requires the secure API deployment described in the project README; the static GitHub Pages preview no longer shows fabricated sample results.</div>
           </article>
         </div>
@@ -240,6 +352,23 @@
     </section>
   </main>
   <footer class="wrap"><span>© <span id="year"></span> Gagan. Built with care.</span><span><a class="textlink" href="https://github.com/Gagan-c26101" target="_blank" rel="noreferrer">GitHub</a> · LinkedIn profile not added yet.</span></footer>
-  <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const menuButton = document.querySelector('.menu-toggle');
+    const navigation = document.querySelector('.navlinks');
+    const closeMenu = () => {
+      menuButton.setAttribute('aria-expanded', 'false');
+      menuButton.setAttribute('aria-label', 'Open navigation');
+      navigation.classList.remove('is-open');
+    };
+    menuButton.addEventListener('click', () => {
+      const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
+      menuButton.setAttribute('aria-expanded', String(!isOpen));
+      menuButton.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
+      navigation.classList.toggle('is-open', !isOpen);
+    });
+    navigation.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
+  </script>
 </body>
 </html>
