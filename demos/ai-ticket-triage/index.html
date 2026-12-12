@@ -105,6 +105,7 @@ if(SpeechRecognition){
       const help='Microphone permission is blocked for this site. To use Voice Support, enable it in your browser: tap the lock/tune icon beside the address bar, open Site settings or Permissions, change Microphone to Allow, then reload this page and tap Start listening again.';
       setVoiceStatus(help);
       alert(help);
+      setVoiceStatus('');
       $('startVoice').disabled=false;
       return;
      }
@@ -125,6 +126,7 @@ if(SpeechRecognition){
     const help='Microphone permission was not granted. To use Voice Support, enable it in your browser: tap the lock/tune icon beside the address bar, open Site settings or Permissions, change Microphone to Allow, then reload this page and tap Start listening again.';
     setVoiceStatus(help);
     alert(help);
+    setVoiceStatus('');
    }else if(error.name==='NotFoundError'||error.name==='DevicesNotFoundError'){
     setVoiceStatus('No microphone was found. Connect or enable a microphone, then try again.');
    }else if(error.name==='NotReadableError'||error.name==='TrackStartError'){
