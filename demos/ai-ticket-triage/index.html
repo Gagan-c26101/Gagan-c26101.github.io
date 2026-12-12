@@ -72,8 +72,8 @@ if(SpeechRecognition){
    else interimText+=part;
   }
   if(finalText.trim()){
-   const current=$('ticket').value.trim();
-   $('ticket').value=current?(current+' '+finalText.trim()):finalText.trim();
+   // A voice transcript replaces the prefilled/custom message rather than being appended to it.
+   $('ticket').value=finalText.trim();
    $('ticket').dispatchEvent(new Event('input',{bubbles:true}));
   }
   if(interimText.trim())setVoiceStatus('Hearing: '+interimText.trim());
