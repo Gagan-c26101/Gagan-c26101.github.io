@@ -94,9 +94,25 @@ if(SpeechRecognition){
    return;
   }
   $('startVoice').disabled=true;
-  setVoiceStatus('Requesting microphone access… Please choose Allow if your browser asks for permission.');
+  setVoiceStatus('Checking microphone permission…');
   let permissionStream=null;
   try{
+   // Detect a previously blocked permission so we can direct the user to browser site settings.
+   if(navigator.permissions&&navigator.permissions.query){
+    try{
+     const permission=await navigator.permissions.query({name:'microphone'});
+     if(permission.state==='denied'){
+      const help='Microphone permission is blocked for this site. To use Voice Support, enable it in your browser: tap the lock/tune icon beside the address bar, open Site settings or Permissions, change Microphone to Allow, then reload this page and tap Start listening again.';
+      setVoiceStatus(help);
+      alert(help);
+      $('startVoice').disabled=false;
+      return;
+     }
+    }catch(permissionCheckError){
+     // Some browsers do not implement the microphone permission query; getUserMedia below will prompt instead.
+    }
+   }
+   setVoiceStatus('Requesting microphone access… Please choose Allow in the browser permission popup.');
    // Explicitly request microphone permission on the user's click before starting speech recognition.
    permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});
    permissionStream.getTracks().forEach(track=>track.stop());
@@ -106,7 +122,9 @@ if(SpeechRecognition){
    if(permissionStream)permissionStream.getTracks().forEach(track=>track.stop());
    $('startVoice').disabled=false;
    if(error.name==='NotAllowedError'||error.name==='PermissionDeniedError'){
-    setVoiceStatus('Microphone access was blocked. Select Allow in the browser permission prompt, or open the site settings (lock/tune icon) and set Microphone to Allow, then try again.');
+    const help='Microphone permission was not granted. To use Voice Support, enable it in your browser: tap the lock/tune icon beside the address bar, open Site settings or Permissions, change Microphone to Allow, then reload this page and tap Start listening again.';
+    setVoiceStatus(help);
+    alert(help);
    }else if(error.name==='NotFoundError'||error.name==='DevicesNotFoundError'){
     setVoiceStatus('No microphone was found. Connect or enable a microphone, then try again.');
    }else if(error.name==='NotReadableError'||error.name==='TrackStartError'){
