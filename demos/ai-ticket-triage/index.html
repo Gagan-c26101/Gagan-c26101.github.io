@@ -88,8 +88,35 @@ if(SpeechRecognition){
   if(! $('voiceStatus').textContent.startsWith('Voice input error'))setVoiceStatus('Listening stopped. Review the transcript above and edit it if needed.');
  };
  $('voiceSupportStatus').textContent='Voice input ready';$('voiceSupportStatus').className='status';
- $('startVoice').addEventListener('click',()=>{
-  try{recognition.start();}catch(error){setVoiceStatus('Could not start microphone. If it is already listening, stop it and try again.');}
+ $('startVoice').addEventListener('click',async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+   setVoiceStatus('Microphone permission cannot be requested in this browser or page context. Open this page over HTTPS in a supported browser, or type the message.');
+   return;
+  }
+  $('startVoice').disabled=true;
+  setVoiceStatus('Requesting microphone access… Please choose Allow if your browser asks for permission.');
+  let permissionStream=null;
+  try{
+   // Explicitly request microphone permission on the user's click before starting speech recognition.
+   permissionStream=await navigator.mediaDevices.getUserMedia({audio:true});
+   permissionStream.getTracks().forEach(track=>track.stop());
+   setVoiceStatus('Microphone access granted. Starting voice recognition…');
+   recognition.start();
+  }catch(error){
+   if(permissionStream)permissionStream.getTracks().forEach(track=>track.stop());
+   $('startVoice').disabled=false;
+   if(error.name==='NotAllowedError'||error.name==='PermissionDeniedError'){
+    setVoiceStatus('Microphone access was blocked. Select Allow in the browser permission prompt, or open the site settings (lock/tune icon) and set Microphone to Allow, then try again.');
+   }else if(error.name==='NotFoundError'||error.name==='DevicesNotFoundError'){
+    setVoiceStatus('No microphone was found. Connect or enable a microphone, then try again.');
+   }else if(error.name==='NotReadableError'||error.name==='TrackStartError'){
+    setVoiceStatus('The microphone is busy or unavailable. Close other apps using it and try again.');
+   }else if(error.name==='SecurityError'){
+    setVoiceStatus('Microphone access requires a secure HTTPS page. Open the published site using HTTPS.');
+   }else{
+    setVoiceStatus('Could not access the microphone: '+(error.message||error.name)+'. Check browser permissions and try again.');
+   }
+  }
  });
  $('stopVoice').addEventListener('click',()=>{if(recognition&&isListening)recognition.stop();});
 }else{
