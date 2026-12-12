@@ -18,8 +18,19 @@
 <h2>Incoming support ticket</h2><p class="muted">Example: a customer reports a payment or account issue.</p>
 <form id="ticketForm">
 <label for="customer">Customer name (optional)</label><input id="customer" maxlength="80" placeholder="e.g. Priya">
-<label for="channel">Channel</label><select id="channel"><option>Email</option><option>Live chat</option><option>Web form</option><option>Phone follow-up</option></select>
+<label for="channel">Channel</label><select id="channel"><option>Email</option><option>Live chat</option><option>Web form</option><option>Phone follow-up</option><option>Voice Support</option></select>
 <label for="ticket">Customer message</label><textarea id="ticket" maxlength="5000" required>Hi, I made a UPI payment of ₹2,500 about 40 minutes ago. The money has been debited from my bank account, but the order still shows payment pending. I need this resolved because the service is time-sensitive. Transaction reference: UPI123456789.</textarea>
+<div id="voiceControls" style="margin-top:12px;padding:13px;border:1px solid #31425f;border-radius:9px;background:#0b1425">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+  <strong style="font-size:13px">Voice input</strong><span id="voiceSupportStatus" class="status off">Checking browser support</span>
+ </div>
+ <p class="hint" style="margin:6px 0 10px">Use your microphone to dictate the customer's message. Review or edit the transcript above before submitting it to Gemini.</p>
+ <div class="buttons" style="margin-top:0">
+  <button class="btn" id="startVoice" type="button">🎙 Start listening</button>
+  <button class="btn" id="stopVoice" type="button" disabled>Stop</button>
+ </div>
+ <p class="hint" id="voiceStatus" role="status" aria-live="polite">Voice input is optional. Microphone permission is requested only when you start listening.</p>
+</div>
 <div class="buttons"><button class="btn primary" id="analyze" type="submit" disabled>Analyze this ticket with AI</button></div>
 <p class="hint" id="modeHint">Checking the AI service…</p>
 <p class="hint" id="errorMessage" role="alert" aria-live="polite" style="color:#ffb4a9;display:none"></p>
@@ -34,6 +45,8 @@
 <h3>Summary</h3><p id="summary"></p>
 <h3>Recommended next steps</h3><p id="steps"></p>
 <h3>Suggested customer reply</h3><div id="reply" class="reply"></div>
+<div class="buttons" style="margin-top:10px"><button class="btn" id="speakReply" type="button" disabled>🔊 Read reply aloud</button><button class="btn" id="stopSpeaking" type="button" disabled>Stop audio</button></div>
+<p class="hint" id="speechStatus" role="status" aria-live="polite"></p>
 <p class="hint">AI-generated suggestions can be wrong. A human support agent must verify account, transaction and policy details before responding or taking action.</p>
 </div>
 </section>
@@ -42,6 +55,61 @@
 </div>
 <script>
 const $=id=>document.getElementById(id);
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,isListening=false;
+function setVoiceStatus(message){$('voiceStatus').textContent=message;}
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();
+ recognition.lang=navigator.language||'en-IN';
+ recognition.continuous=false;
+ recognition.interimResults=true;
+ recognition.onstart=()=>{isListening=true;$('startVoice').disabled=true;$('stopVoice').disabled=false;$('voiceSupportStatus').textContent='Microphone active';$('voiceSupportStatus').className='status';setVoiceStatus('Listening… Speak clearly, then stop or pause.');};
+ recognition.onresult=event=>{
+  let finalText='',interimText='';
+  for(let i=event.resultIndex;i<event.results.length;i++){
+   const part=event.results[i][0].transcript;
+   if(event.results[i].isFinal)finalText+=part;
+   else interimText+=part;
+  }
+  if(finalText.trim()){
+   const current=$('ticket').value.trim();
+   $('ticket').value=current?(current+' '+finalText.trim()):finalText.trim();
+   $('ticket').dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  if(interimText.trim())setVoiceStatus('Hearing: '+interimText.trim());
+ };
+ recognition.onerror=event=>{
+  const messages={ 'not-allowed':'Microphone permission was denied. Allow microphone access in your browser settings, or type the message instead.','no-speech':'No speech was detected. Try again in a quieter place.','audio-capture':'No microphone was found. Connect a microphone or type the message.','network':'Browser speech recognition needs a network connection. You can type the message instead.'};
+  setVoiceStatus(messages[event.error]||('Voice input error: '+event.error+'. You can type the message instead.'));
+ };
+ recognition.onend=()=>{
+  isListening=false;$('startVoice').disabled=false;$('stopVoice').disabled=true;
+  if($('voiceSupportStatus').textContent==='Microphone active'){$('voiceSupportStatus').textContent='Voice input ready';$('voiceSupportStatus').className='status';}
+  if(! $('voiceStatus').textContent.startsWith('Voice input error'))setVoiceStatus('Listening stopped. Review the transcript above and edit it if needed.');
+ };
+ $('voiceSupportStatus').textContent='Voice input ready';$('voiceSupportStatus').className='status';
+ $('startVoice').addEventListener('click',()=>{
+  try{recognition.start();}catch(error){setVoiceStatus('Could not start microphone. If it is already listening, stop it and try again.');}
+ });
+ $('stopVoice').addEventListener('click',()=>{if(recognition&&isListening)recognition.stop();});
+}else{
+ $('voiceSupportStatus').textContent='Not supported in this browser';$('voiceSupportStatus').className='status off';
+ $('startVoice').disabled=true;$('stopVoice').disabled=true;
+ setVoiceStatus('Voice recognition is not supported here. Try Chrome on a supported device, or type the customer message.');
+}
+$('speakReply').addEventListener('click',()=>{
+ if(!('speechSynthesis' in window)){ $('speechStatus').textContent='Speech playback is not supported in this browser.';return; }
+ const text=$('reply').textContent.trim();if(!text)return;
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=navigator.language||'en-IN';
+ utterance.onstart=()=>{$('speechStatus').textContent='Reading the suggested reply aloud…';$('stopSpeaking').disabled=false;};
+ utterance.onend=()=>{$('speechStatus').textContent='Finished reading the reply.';$('stopSpeaking').disabled=true;};
+ utterance.onerror=()=>{$('speechStatus').textContent='Could not play speech in this browser.';$('stopSpeaking').disabled=true;};
+ window.speechSynthesis.speak(utterance);
+});
+$('stopSpeaking').addEventListener('click',()=>{window.speechSynthesis?.cancel();$('stopSpeaking').disabled=true;$('speechStatus').textContent='Speech stopped.';});
+
 const API_BASE="https://ai-ticket-triage-liart.vercel.app";
 let requestVersion=0,activeController=null,lastAnalyzed=null,requestInProgress=false;
 function getTicketSnapshot(){return {customer:$('customer').value,channel:$('channel').value,message:$('ticket').value};}
@@ -59,6 +127,7 @@ $('channel').addEventListener('change',updateEditState);
 function clearPreviousResult(){
  $('empty').style.display='grid';$('result').style.display='none';
  ['category','priority','sentiment','queue','summary','steps','reply'].forEach(id=>$(id).textContent='');
+ $('speakReply').disabled=true;$('stopSpeaking').disabled=true;$('speechStatus').textContent='';if('speechSynthesis' in window)window.speechSynthesis.cancel();
  $('mode').textContent='Analyzing';$('mode').className='status';
 }
 function showFailure(message){
@@ -72,6 +141,7 @@ function showResult(data){
  $('sentiment').textContent=data.sentiment;$('queue').textContent=data.queue;
  $('summary').textContent=data.summary;$('steps').textContent=data.next_steps.map((s,i)=>(i+1)+'. '+s).join('\n');$('reply').textContent=data.draft_reply;
  $('mode').textContent='Live AI · Gemini';$('mode').className='status';
+ $('speakReply').disabled=false;$('speechStatus').textContent='You can listen to this suggested reply. Check the content before using it.';
 }
 function wait(ms,signal){return new Promise((resolve,reject)=>{
  const timer=setTimeout(resolve,ms);
